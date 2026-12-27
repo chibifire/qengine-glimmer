@@ -25,22 +25,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -s -X PATCH -H "Authorization: Bearer $GH_TOKEN" \
+          echo "== PATCH =="
+          curl -s -w '\nHTTP %{http_code}\n' -X PATCH -H "Authorization: Bearer $GH_TOKEN" \
             -H 'Accept: application/vnd.github+json' \
             "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}" \
-            -d '{"visibility":"public"}' | tee /tmp/pkg.json
-          cat /tmp/pkg.json
-          curl -s -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}" | head -c 300
-      - name: Diagnose package visibility
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo '== token exchange via basic auth =='
-          TOK=$(curl -s -u "x-access-token:$GH_TOKEN" 'https://ghcr.io/token?service=ghcr.io&scope=repository:chibifire/qengine-glimmer:pull' | python3 -c "import json,sys; print(json.load(sys.stdin).get('token',''))")
-          echo "registry token len: ${#TOK}"
-          curl -s -H "Authorization: Bearer $TOK" 'https://ghcr.io/v2/chibifire/qengine-glimmer/tags/list'; echo
-          echo '== package API GET =='
-          curl -s -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/orgs/chibifire/packages/container/qengine-glimmer'; echo
-          echo '== package API list =='
-          curl -s -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/orgs/chibifire/packages?package_type=container&per_page=5'; echo
+            -d '{"visibility":"public"}'
+          echo "== GET =="
+          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}"
+          echo "== list =="
+          curl -s -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/orgs/${{ github.repository_owner }}/packages?package_type=container&per_page=5"
