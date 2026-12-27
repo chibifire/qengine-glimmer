@@ -25,15 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for i in 1 2 3 4 5; do
-            code=$(curl -s -o /tmp/pkg.json -w '%{http_code}' -X PATCH -H "Authorization: Bearer $GH_TOKEN" \
-              -H 'Accept: application/vnd.github+json' \
-              "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}" \
-              -d '{"visibility":"public"}')
-            echo "PATCH attempt $i -> HTTP $code"; cat /tmp/pkg.json; echo
-            [ "$code" = "200" ] && break
-            sleep 10
-          done
-          curl -s -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}" \
-            | python3 -c "import json,sys; d=json.load(sys.stdin); print('visibility:', d.get('visibility'))"
+          URL="https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}"
+          echo "== PUT =="; curl -s -w '\nHTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.v3+json' "$URL" -d '{"visibility":"public"}' | head -c 300; echo
+          echo "== PATCH v3 =="; curl -s -w '\nHTTP %{http_code}\n' -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.v3+json' "$URL" -d '{"visibility":"public"}' | head -c 300; echo
+          curl -s -H "Authorization: Bearer $GH_TOKEN" "$URL" | python3 -c "import json,sys; d=json.load(sys.stdin); print('visibility:', d.get('visibility'))"
